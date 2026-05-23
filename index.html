@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дом — Кто дома?</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --card: #1e2230;
+    --border: #2a2f42;
+    --accent: #4fffb0;
+    --accent2: #7c6fff;
+    --danger: #ff5c6a;
+    --warn: #ffb84f;
+    --text: #e8eaf2;
+    --muted: #6b7280;
+    --radius: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,255,176,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,255,176,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,255,176,0.06) 0%, transparent 70%);
+    top: -200px; left: -200px;
+    pointer-events: none;
+    z-index: 0;
+    animation: orbFloat 10s ease-in-out infinite alternate;
+  }
+
+  @keyframes orbFloat {
+    to { transform: translate(80px, 60px); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); }
+
+  .stat-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-num.green { color: var(--accent); }
+  .stat-num.purple { color: var(--accent2); }
+  .stat-num.red { color: var(--danger); }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* RESIDENT CARDS */
+  .residents-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .resident-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.25s ease;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .resident-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--muted);
+    transition: background 0.25s;
+  }
+
+  .resident-card.home::before { background: var(--accent); }
+  .resident-card.away::before { background: var(--danger); }
+
+  .resident-card:hover {
+    border-color: rgba(79,255,176,0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .avatar {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    transition: border-color 0.25s;
+  }
+
+  .resident-card.home .avatar { border-color: var(--accent); }
+  .resident-card.away .avatar { border-color: var(--danger); }
+
+  .resident-info { flex: 1; min-width: 0; }
+
+  .resident-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+
+  .resident-time {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .toggle-btn {
+    width: 52px; height: 28px;
+    border-radius: 100px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.25s;
+    flex-shrink: 0;
+    background: var(--danger);
+  }
+
+  .toggle-btn.on { background: var(--accent); }
+
+  .toggle-btn::after {
+    content: '';
+    position: absolute;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: white;
+    top: 4px; left: 4px;
+    transition: transform 0.25s, box-shadow 0.25s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .toggle-btn.on::after {
+    transform: translateX(24px);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* ADD RESIDENT */
+  .add-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .add-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .emoji-picker {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .emoji-opt {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+
+  .emoji-opt:hover, .emoji-opt.selected {
+    border-color: var(--accent);
+    transform: scale(1.1);
+  }
+
+  input[type="text"] {
+    flex: 1;
+    min-width: 150px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #0d0f14;
+  }
+
+  .btn-accent:hover {
+    background: #6bffbd;
+    box-shadow: 0 0 16px rgba(79,255,176,0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-surface {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-surface:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid rgba(255,92,106,0.3);
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    border-radius: 8px;
+  }
+
+  .btn-danger:hover {
+    background: rgba(255,92,106,0.1);
+  }
+
+  /* TELEGRAM SETTINGS */
+  .tg-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .tg-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  .tg-status {
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .tg-status.ok { background: rgba(79,255,176,0.1); color: var(--accent); display: block; }
+  .tg-status.err { background: rgba(255,92,106,0.1); color: var(--danger); display: block; }
+
+  /* REPORT */
+  .report-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .report-preview {
+    background: #0a0c11;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: #b0b8cc;
+    font-family: 'Courier New', monospace;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+    min-height: 80px;
+  }
+
+  .report-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .last-sent {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  /* GUIDE */
+  .guide-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .guide-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .guide-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: rgba(79,255,176,0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-text { font-size: 0.85rem; color: var(--muted); line-height: 1.6; padding-top: 3px; }
+  .step-text a { color: var(--accent); text-decoration: none; }
+  .step-text a:hover { text-decoration: underline; }
+  .step-text code {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: var(--accent2);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 0.85rem;
+    color: var(--accent);
+    z-index: 1000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    max-width: 280px;
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* Delete button on card */
+  .card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .stats-bar { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card { padding: 12px 8px; }
+    .stat-label { font-size: 0.65rem; }
+    header { margin-bottom: 24px; }
+    .residents-grid { grid-template-columns: 1fr; }
+    .report-actions { flex-direction: column; align-items: stretch; }
+    .last-sent { margin-left: 0; }
+    .add-form { flex-direction: column; }
+    .toast { bottom: 12px; right: 12px; left: 12px; max-width: none; }
+  }
+
+  .spinning { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="glow-orb"></div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">🏠 <span>КТО ДОМА?</span></div>
+    <div class="status-badge">
+      <div class="dot" id="live-dot"></div>
+      <span id="live-label">Отслеживание активно</span>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num green" id="stat-home">0</div>
+      <div class="stat-label">Дома</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num red" id="stat-away">0</div>
+      <div class="stat-label">Ушли</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num purple" id="stat-total">0</div>
+      <div class="stat-label">Всего</div>
+    </div>
+  </div>
+
+  <!-- RESIDENTS -->
+  <div class="section-title">Жильцы</div>
+  <div class="residents-grid" id="residents-grid">
+    <!-- JS generated -->
+  </div>
+
+  <!-- ADD RESIDENT -->
+  <div class="section-title">Добавить жильца</div>
+  <div class="add-section">
+    <div class="emoji-picker" id="emoji-picker">
+      <!-- emojis inserted by JS -->
+    </div>
+    <div class="add-form">
+      <input type="text" id="new-name" placeholder="Имя жильца..." maxlength="20">
+      <button class="btn btn-accent" onclick="addResident()">+ Добавить</button>
+    </div>
+  </div>
+
+  <!-- TELEGRAM SETTINGS -->
+  <div class="section-title">Настройки Telegram</div>
+  <div class="tg-section">
+    <div class="tg-fields">
+      <div>
+        <label class="field-label">Токен бота (от @BotFather)</label>
+        <input type="text" id="bot-token" placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz">
+      </div>
+      <div>
+        <label class="field-label">Chat ID группы (например: -1001234567890)</label>
+        <input type="text" id="chat-id" placeholder="-1001234567890">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-accent" onclick="saveSettings()">Сохранить</button>
+      <button class="btn btn-surface" onclick="testBot()">🔍 Проверить бота</button>
+      <button class="btn btn-surface" onclick="getUpdates()">📋 Узнать Chat ID</button>
+    </div>
+    <div class="tg-status" id="tg-status"></div>
+  </div>
+
+  <!-- REPORT PREVIEW -->
+  <div class="section-title">Отчёт</div>
+  <div class="report-box">
+    <div class="report-preview" id="report-preview">Загрузка...</div>
+    <div class="report-actions">
+      <button class="btn btn-accent" onclick="sendReport()">📨 Отправить в Telegram</button>
+      <button class="btn btn-surface" onclick="copyReport()">📋 Скопировать</button>
+      <span class="last-sent" id="last-sent"></span>
+    </div>
+  </div>
+
+  <!-- GUIDE -->
+  <div class="section-title">Как подключить (бесплатно)</div>
+  <div class="guide-section">
+    <div class="guide-steps">
+      <div class="guide-step">
+        <div class="step-num">1</div>
+        <div class="step-text">Откройте Telegram, найдите <a href="https://t.me/BotFather" target="_blank">@BotFather</a> и отправьте <code>/newbot</code>. Скопируйте токен вида <code>123456:ABC...</code></div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">2</div>
+        <div class="step-text">Добавьте вашего бота в группу. Дайте ему права администратора для отправки сообщений.</div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">3</div>
+        <div class="step-text">Нажмите <strong>"Узнать Chat ID"</strong> выше — откроется страница от Telegram API. Найдите строку <code>"id"</code> внутри <code>"chat"</code> (начинается с <code>-100...</code>).</div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">4</div>
+        <div class="step-text">Вставьте токен и Chat ID в поля выше, нажмите <strong>«Сохранить»</strong>. Нажмите <strong>«Проверить бота»</strong> — должно прийти приветственное сообщение.</div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">5</div>
+        <div class="step-text">🆓 Хостинг: загрузите этот HTML-файл на <a href="https://pages.github.com" target="_blank">GitHub Pages</a>, <a href="https://www.netlify.com" target="_blank">Netlify</a> или <a href="https://vercel.com" target="_blank">Vercel</a> — всё бесплатно. Ссылка работает с телефона и ПК.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────
+const EMOJIS = ['👤','👨','👩','👦','👧','🧔','👴','👵','🧑','👶','🐱','🐶','🦊','🐼','🎅','🤠','🥷','🧙','👷','🕵️'];
+let selectedEmoji = '👤';
+
+let state = JSON.parse(localStorage.getItem('houseState') || 'null') || {
+  residents: [
+    { id: 1, name: 'Алексей', emoji: '👨', home: true, since: Date.now() },
+    { id: 2, name: 'Марина', emoji: '👩', home: false, since: Date.now() },
+    { id: 3, name: 'Дима', emoji: '🧔', home: true, since: Date.now() },
+  ],
+  nextId: 4
+};
+
+let settings = JSON.parse(localStorage.getItem('houseSettings') || '{}');
+
+// ─── SAVE ─────────────────────────────────────────────
+function save() {
+  localStorage.setItem('houseState', JSON.stringify(state));
+}
+
+function saveSettings() {
+  settings.token = document.getElementById('bot-token').value.trim();
+  settings.chatId = document.getElementById('chat-id').value.trim();
+  localStorage.setItem('houseSettings', JSON.stringify(settings));
+  showTgStatus('✅ Настройки сохранены', 'ok');
+  toast('Настройки сохранены');
+}
+
+// ─── RENDER ───────────────────────────────────────────
+function render() {
+  // Stats
+  const home = state.residents.filter(r => r.home).length;
+  const away = state.residents.filter(r => !r.home).length;
+  document.getElementById('stat-home').textContent = home;
+  document.getElementById('stat-away').textContent = away;
+  document.getElementById('stat-total').textContent = state.residents.length;
+
+  // Grid
+  const grid = document.getElementById('residents-grid');
+  grid.innerHTML = '';
+
+  if (state.residents.length === 0) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;padding:20px;text-align:center;grid-column:1/-1">Нет жильцов — добавьте первого выше</div>';
+  }
+
+  state.residents.forEach(r => {
+    const card = document.createElement('div');
+    card.className = `resident-card ${r.home ? 'home' : 'away'}`;
+    card.innerHTML = `
+      <div class="avatar">${r.emoji}</div>
+      <div class="resident-info">
+        <div class="resident-name">${r.name}</div>
+        <div class="resident-time">${r.home ? '🏠 Дома' : '🚪 Ушёл'} · ${formatTime(r.since)}</div>
+      </div>
+      <div class="card-actions">
+        <button class="toggle-btn ${r.home ? 'on' : ''}" onclick="toggleResident(${r.id})" title="Переключить статус"></button>
+        <button class="btn btn-danger" onclick="removeResident(${r.id})">удалить</button>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  renderReport();
+}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderReport() {
+  document.getElementById('report-preview').textContent = buildReport();
+}
+
+function buildReport() {
+  const now = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const home = state.residents.filter(r => r.home);
+  const away = state.residents.filter(r => !r.home);
+
+  let msg = `🏠 ОТЧЁТ ПО ДОМУ\n📅 ${now}\n\n`;
+  msg += `━━━━━━━━━━━━━━━━━━\n`;
+  msg += `✅ ДОМА (${home.length}):\n`;
+  if (home.length === 0) msg += `  — никого нет\n`;
+  else home.forEach(r => msg += `  ${r.emoji} ${r.name}\n`);
+  msg += `\n`;
+  msg += `🚪 УШЛИ (${away.length}):\n`;
+  if (away.length === 0) msg += `  — все дома\n`;
+  else away.forEach(r => msg += `  ${r.emoji} ${r.name}\n`);
+  msg += `━━━━━━━━━━━━━━━━━━\n`;
+  msg += `👥 Всего жильцов: ${state.residents.length}`;
+  return msg;
+}
+
+// ─── EMOJI PICKER ─────────────────────────────────────
+function renderEmojiPicker() {
+  const picker = document.getElementById('emoji-picker');
+  picker.innerHTML = '';
+  EMOJIS.forEach(em => {
+    const btn = document.createElement('button');
+    btn.className = `emoji-opt ${em === selectedEmoji ? 'selected' : ''}`;
+    btn.textContent = em;
+    btn.onclick = () => {
+      selectedEmoji = em;
+      document.querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+    picker.appendChild(btn);
+  });
+}
+
+// ─── ACTIONS ──────────────────────────────────────────
+function addResident() {
+  const nameEl = document.getElementById('new-name');
+  const name = nameEl.value.trim();
+  if (!name) { nameEl.focus(); return; }
+
+  state.residents.push({
+    id: state.nextId++,
+    name,
+    emoji: selectedEmoji,
+    home: true,
+    since: Date.now()
+  });
+
+  nameEl.value = '';
+  save();
+  render();
+  autoSendReport();
+  toast(`${selectedEmoji} ${name} добавлен(а)`);
+}
+
+function removeResident(id) {
+  state.residents = state.residents.filter(r => r.id !== id);
+  save();
+  render();
+  autoSendReport();
+}
+
+function toggleResident(id) {
+  const r = state.residents.find(r => r.id === id);
+  if (!r) return;
+  r.home = !r.home;
+  r.since = Date.now();
+  save();
+  render();
+  autoSendReport();
+}
+
+document.getElementById('new-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addResident();
+});
+
+// ─── TELEGRAM ─────────────────────────────────────────
+async function sendReport() {
+  const token = settings.token;
+  const chatId = settings.chatId;
+
+  if (!token || !chatId) {
+    showTgStatus('❌ Введите токен бота и Chat ID', 'err');
+    return;
+  }
+
+  const text = buildReport();
+  showTgStatus('⏳ Отправляем...', 'ok');
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const now = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('last-sent').textContent = `Последний раз: ${now}`;
+      showTgStatus('✅ Отчёт отправлен в Telegram!', 'ok');
+      toast('📨 Отправлено в Telegram');
+    } else {
+      showTgStatus(`❌ Ошибка: ${data.description}`, 'err');
+    }
+  } catch (e) {
+    showTgStatus('❌ Ошибка соединения. Проверьте токен.', 'err');
+  }
+}
+
+async function autoSendReport() {
+  if (settings.token && settings.chatId) {
+    await sendReport();
+  }
+}
+
+async function testBot() {
+  const token = document.getElementById('bot-token').value.trim() || settings.token;
+  if (!token) { showTgStatus('❌ Введите токен', 'err'); return; }
+  showTgStatus('⏳ Проверяем...', 'ok');
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const data = await res.json();
+    if (data.ok) {
+      showTgStatus(`✅ Бот найден: @${data.result.username} (${data.result.first_name})`, 'ok');
+    } else {
+      showTgStatus('❌ Бот не найден. Проверьте токен.', 'err');
+    }
+  } catch {
+    showTgStatus('❌ Ошибка соединения', 'err');
+  }
+}
+
+function getUpdates() {
+  const token = document.getElementById('bot-token').value.trim() || settings.token;
+  if (!token) { showTgStatus('❌ Сначала введите токен', 'err'); return; }
+  window.open(`https://api.telegram.org/bot${token}/getUpdates`, '_blank');
+  showTgStatus('ℹ️ Откроется страница — ищите "chat":{"id": ...}', 'ok');
+}
+
+function showTgStatus(msg, type) {
+  const el = document.getElementById('tg-status');
+  el.textContent = msg;
+  el.className = `tg-status ${type}`;
+}
+
+function copyReport() {
+  const text = buildReport();
+  navigator.clipboard.writeText(text).then(() => toast('📋 Скопировано'));
+}
+
+// ─── TOAST ────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ─── INIT ─────────────────────────────────────────────
+function init() {
+  if (settings.token) document.getElementById('bot-token').value = settings.token;
+  if (settings.chatId) document.getElementById('chat-id').value = settings.chatId;
+  renderEmojiPicker();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
